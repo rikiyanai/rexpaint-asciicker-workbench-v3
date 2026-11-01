@@ -1,5 +1,11 @@
 # Asciicker XPEdit
 
+## License
+
+Original project code is available under the [MIT License](LICENSE).
+
+Bundled upstream code, fonts, sprites, reference material and other third party assets retain their respective copyrights and license terms.
+
 A browser based editor for REXPaint `.xp` artwork and Asciicker sprites.
 Convert PNG sprite sheets, edit character cells and layers, preview animations,
 and test character skins in the game. This project is under active development;
