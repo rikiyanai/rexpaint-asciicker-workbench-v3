@@ -63,7 +63,10 @@ jobs:
             --ignore=tests/test_runtime_contract_fail_closed.py \
             --ignore=tests/test_retract_upstream_xp_cell_role_decision.py \
             --ignore=tests/test_record_upstream_xp_coordinate_cell_decision.py \
+            --ignore=tests/test_mounted_authoring_proof_labels.py \
             -q
+          # test_mounted_authoring_proof_labels reads docs/plans/2026-03-23-workbench-canonical-spec.md
+          # and docs/PLAYWRIGHT_FAILURE_LOG.md, which exist only in the local checkout, not in git.
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
