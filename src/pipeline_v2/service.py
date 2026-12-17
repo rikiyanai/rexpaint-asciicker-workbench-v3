@@ -6,6 +6,7 @@ import json
 import logging
 import math
 import os
+import re
 import shlex
 import shutil
 import statistics
@@ -53,6 +54,7 @@ from .source_manifest import (
     validate_manifest,
 )
 from .storage import save_json, load_json
+from . import visitor as _visitor
 from .runtime_contract import action_spec_for_session, validate_runtime_export
 from .xp_codec import write_xp, read_xp
 from .xp_codec import encode_xp, write_xp, read_xp
@@ -1667,7 +1669,10 @@ def _load_reference_l1(family: str) -> list[Cell] | None:
 
 
 def _bundle_path(bundle_id: str) -> Path:
-    return BUNDLES_DIR / f"{bundle_id}.json"
+    bid = str(bundle_id or "")
+    if not _SESSION_ID_RE.match(bid):
+        raise ApiError("invalid bundle id", "invalid_bundle_id", "workbench", "", 400)
+    return BUNDLES_DIR / f"{bid}.json"
 
 
 def _session_updated_at(path: Path) -> tuple[str, float]:
@@ -1967,11 +1972,14 @@ def _is_bundle_session(session_id: str) -> bool:
 def workbench_list_sessions(req_id: str) -> dict[str, Any]:
     ensure_dirs()
     owners = _bundle_session_owners()
+    visitor = _visitor.current_visitor()
     sessions: list[dict[str, Any]] = []
     for sp in SESSIONS_DIR.glob("*.json"):
         try:
             sess_dict = load_json(sp)
         except Exception:
+            continue
+        if not _visitor.can_access(sess_dict, visitor):
             continue
         session_id = str(sess_dict.get("session_id") or "").strip()
         if not session_id:
@@ -2087,14 +2095,39 @@ def workbench_delete_session(session_id: str, req_id: str) -> dict[str, Any]:
 
 
 def _job_path(job_id: str) -> Path:
-    return JOBS_DIR / f"{job_id}.json"
+    jid = str(job_id or "")
+    if not _SESSION_ID_RE.match(jid):
+        raise ApiError("invalid job id", "invalid_job_id", "workbench", "", 400)
+    return JOBS_DIR / f"{jid}.json"
+
+
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
 def _session_path(session_id: str) -> Path:
-    return SESSIONS_DIR / f"{session_id}.json"
+    """Path of a saved session, after id and visitor checks.
+
+    The id must be a plain token so it cannot climb out of SESSIONS_DIR.
+    With visitor isolation on, an existing session owned by another
+    browser reads as not found.
+    """
+    sid = str(session_id or "")
+    if not _SESSION_ID_RE.match(sid):
+        raise ApiError("invalid session id", "invalid_session_id", "workbench", "", 400)
+    path = SESSIONS_DIR / f"{sid}.json"
+    visitor = _visitor.current_visitor()
+    if visitor is not None and path.exists():
+        try:
+            owned = _visitor.can_access(load_json(path), visitor)
+        except Exception:
+            owned = False
+        if not owned:
+            raise ApiError("session not found", "session_not_found", "workbench", "", 404)
+    return path
 
 
 def _save_session_json(path: str | Path, payload: dict[str, Any]) -> None:
+    _visitor.stamp_owner(payload, _visitor.current_visitor())
     save_json(path, payload, compact=True)
 
 

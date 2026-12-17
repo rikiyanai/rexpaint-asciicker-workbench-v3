@@ -9,7 +9,9 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from flask import Blueprint, Flask, Response, jsonify, redirect, request, send_from_directory, send_file
+from flask import Blueprint, Flask, Response, g, jsonify, redirect, request, send_from_directory, send_file
+
+from . import visitor as visitor_scope
 
 from .config import (
     ensure_dirs, ROOT, EXPORT_DIR, BASE_PATH, BUG_REPORTS_DIR,
@@ -422,6 +424,33 @@ def create_app() -> Flask:
     ensure_dirs()
     app = Flask(__name__)
     bp = Blueprint("main", __name__)
+
+    @app.before_request
+    def _assign_visitor():
+        if not visitor_scope.isolation_enabled():
+            return None
+        token = request.cookies.get(visitor_scope.COOKIE_NAME, "")
+        if visitor_scope.valid_token(token):
+            g.visitor_id = token
+            g.visitor_new = False
+        else:
+            g.visitor_id = visitor_scope.new_token()
+            g.visitor_new = True
+        return None
+
+    @app.after_request
+    def _set_visitor_cookie(response):
+        if visitor_scope.isolation_enabled() and getattr(g, "visitor_new", False):
+            response.set_cookie(
+                visitor_scope.COOKIE_NAME,
+                g.visitor_id,
+                max_age=visitor_scope.COOKIE_MAX_AGE_S,
+                path=BASE_PATH or "/",
+                secure=True,
+                httponly=True,
+                samesite="Lax",
+            )
+        return response
 
     @bp.route("/healthz")
     def healthz():
