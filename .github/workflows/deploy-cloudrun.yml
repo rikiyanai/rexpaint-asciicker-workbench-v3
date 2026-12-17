@@ -119,6 +119,7 @@ jobs:
           env_vars: |
             PIPELINE_BASE_PATH=/xpedit
             PIPELINE_HOST=0.0.0.0
+            WORKBENCH_VISITOR_ISOLATION=1
             BUG_REPORT_DELIVERY=github
             BUG_REPORT_GITHUB_REPO=rikiyanai/asciicker-xpedit
           secrets: |
