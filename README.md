@@ -1,10 +1,6 @@
 # Asciicker XPEdit
 
-## License
-
-Original project code is available under the [MIT License](LICENSE).
-
-Bundled upstream code, fonts, sprites, reference material and other third party assets retain their respective copyrights and license terms.
+[Try demo in the browser](https://rikiworld.com/xpedit)
 
 A browser based editor for REXPaint `.xp` artwork and Asciicker sprites.
 Convert PNG sprite sheets, edit character cells and layers, preview animations,
@@ -29,7 +25,6 @@ PYTHONPATH=src python3 -m pipeline_v2.app
 
 Open:
 
-- Live: `https://rikiworld.com/xpedit`
 - Local (default): `http://127.0.0.1:5071/` (redirects to `/workbench`)
 - Local (direct): `http://127.0.0.1:5071/workbench`
 
@@ -54,46 +49,9 @@ silently rewriting the original raw XP or transferring its artwork.
 Export your `.xp` documents before leaving the editor. Server uploads and
 editor sessions are temporary and can be lost when the service restarts.
 
-## Required Inputs
-
-- `image_file` (`.png`)
-- `name` (string)
-- `angles` (int >= 1)
-- `frames` (CSV like `8,8,8,8`)
-- `source_projs` (`1|2`, default `1`)
-- `render_resolution` (int, default `24`)
-- `bg_mode` (`key_color|alpha|none`, default `key_color`)
-- `bg_tolerance` (int, default `8`)
-
 ## Outputs
 
 Export edited artwork as `.xp` files and generate PNG previews.
-
-## API
-
-- `POST /api/upload`
-- `POST /api/analyze`
-- `POST /api/run`
-- `GET /api/status/<job_id>`
-- `POST /api/workbench/load-from-job`
-- `POST /api/workbench/export-xp`
-
-All failures return:
-
-```json
-{
-  "error": "human readable",
-  "code": "machine_code",
-  "stage": "upload|analyze|run|workbench",
-  "request_id": "uuid"
-}
-```
-
-## Tests
-
-```bash
-PYTHONPATH=src python3 -m pytest
-```
 
 ## Notes
 
@@ -102,4 +60,10 @@ PYTHONPATH=src python3 -m pytest
 
 ## Documentation
 
-See [the documentation index](docs/INDEX.md) for editor controls and file formats.
+See [the documentation index](docs/INDEX.md) for editor controls and file formats, and [the API reference](docs/API.md) for conversion parameters and developer commands.
+
+## License
+
+Original project code is available under the [MIT License](LICENSE).
+
+Bundled upstream code, fonts, sprites, reference material and other third party assets retain their respective copyrights and license terms.
